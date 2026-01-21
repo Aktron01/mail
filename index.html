@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mail Vault</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* --- CSS STYLES --- */
+        body {
+            background-color: #050505;
+            color: #00ffcc; /* Cyberpunk Cyan */
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: #111;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.15);
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #333;
+        }
+
+        h2 { 
+            text-align: center; 
+            margin-bottom: 25px; 
+            text-shadow: 0 0 5px #00ffcc;
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            padding: 12px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 6px;
+            outline: none;
+            font-family: inherit;
+            transition: 0.3s;
+        }
+
+        input:focus { 
+            border-color: #00ffcc; 
+            box-shadow: 0 0 8px rgba(0, 255, 204, 0.2);
+        }
+
+        button#saveBtn {
+            padding: 12px;
+            background: #00ffcc;
+            border: none;
+            color: #000;
+            font-weight: 900;
+            cursor: pointer;
+            border-radius: 6px;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        button#saveBtn:hover {
+            background: #00cca3;
+            box-shadow: 0 0 15px #00ffcc;
+        }
+
+        ul { 
+            list-style: none; 
+            padding: 0; 
+            max-height: 300px; 
+            overflow-y: auto; 
+        }
+
+        /* Custom Scrollbar */
+        ul::-webkit-scrollbar { width: 5px; }
+        ul::-webkit-scrollbar-thumb { background: #333; border-radius: 5px; }
+
+        li {
+            background: #1a1a1a;
+            margin-bottom: 12px;
+            padding: 12px;
+            border-left: 3px solid #00ffcc;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .site-info strong { display: block; font-size: 1.1em; color: white; }
+        .site-info small { color: #888; font-size: 0.85em; }
+
+        .action-btn {
+            background: transparent;
+            color: #555;
+            border: 1px solid #333;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-left: 5px;
+            transition: 0.2s;
+        }
+
+        .action-btn.copy:hover { color: #00ffcc; border-color: #00ffcc; }
+        .action-btn.del:hover { color: #ff3333; border-color: #ff3333; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2><i class="fas fa-database"></i> EZ KEN VAULT</h2>
+        
+        <div class="input-group">
+            <input type="text" id="siteName" placeholder="Site Name (e.g. Netflix)">
+            <input type="text" id="emailInput" placeholder="Email / Username">
+            <input type="text" id="passInput" placeholder="Password">
+            <button id="saveBtn" onclick="saveData()">SAVE CREDENTIALS</button>
+        </div>
+
+        <ul id="dataList">
+            <li style="text-align:center; color:#555; border:none;">Connecting to Vault...</li>
+        </ul>
+    </div>
+
+    <script type="module">
+        // Import Firebase SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+
+        // ------------------------------------------------------------------
+        // CONFIGURATION: YOUR DATA IS NOW LINKED HERE
+        // ------------------------------------------------------------------
+        const firebaseConfig = {
+            apiKey: "AIzaSyDqbWNIHofSULbxbyCf2CCl2Zp0nAXb1OA",
+            authDomain: "mail-571c7.firebaseapp.com",
+            projectId: "mail-571c7",
+            storageBucket: "mail-571c7.firebasestorage.app",
+            messagingSenderId: "965645581089",
+            appId: "1:965645581089:web:e112609e4dc5724b8a1c60",
+            measurementId: "G-949NMJWFJP"
+        };
+        // ------------------------------------------------------------------
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Get Elements
+        const siteName = document.getElementById('siteName');
+        const emailInput = document.getElementById('emailInput');
+        const passInput = document.getElementById('passInput');
+        const dataList = document.getElementById('dataList');
+
+        // 1. SAVE DATA FUNCTION
+        window.saveData = async function() {
+            if(siteName.value === '' || passInput.value === '') {
+                alert("Please enter at least a Site Name and Password.");
+                return;
+            }
+
+            const btn = document.getElementById('saveBtn');
+            btn.innerText = "SAVING...";
+
+            try {
+                await addDoc(collection(db, "credentials"), {
+                    site: siteName.value,
+                    email: emailInput.value,
+                    password: passInput.value,
+                    createdAt: Date.now()
+                });
+                
+                // Clear inputs
+                siteName.value = '';
+                emailInput.value = '';
+                passInput.value = '';
+                btn.innerText = "SAVE CREDENTIALS";
+                
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                alert("Error saving data. Check console (F12) for details.");
+                btn.innerText = "SAVE CREDENTIALS";
+            }
+        }
+
+        // 2. REAL-TIME LISTENER (Loads data automatically)
+        const q = query(collection(db, "credentials"), orderBy("createdAt", "desc"));
+        
+        onSnapshot(q, (snapshot) => {
+            dataList.innerHTML = ""; // Clear list
+            
+            if (snapshot.empty) {
+                dataList.innerHTML = '<li style="border:none; color:#444; text-align:center;">Vault is empty.</li>';
+                return;
+            }
+
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const id = docSnap.id;
+                
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <div class="site-info">
+                        <strong>${data.site}</strong>
+                        <small>${data.email}</small>
+                    </div>
+                    <div>
+                        <button class="action-btn copy" onclick="copyPass('${data.password}')" title="Copy Password">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <button class="action-btn del" onclick="deleteItem('${id}')" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                dataList.appendChild(li);
+            });
+        });
+
+        // 3. COPY FUNCTION
+        window.copyPass = function(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Password copied to clipboard!");
+            });
+        }
+
+        // 4. DELETE FUNCTION
+        window.deleteItem = async function(id) {
+            if(confirm("Are you sure you want to delete this?")) {
+                await deleteDoc(doc(db, "credentials", id));
+            }
+        }
+    </script>
+</body>
+</html>
